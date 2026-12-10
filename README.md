@@ -11,15 +11,15 @@ Gemini, ChatGPT or Cursor, or pipe into an agent.
 ```console
 $ context-diet "retry doesn't respect the Retry-After header" --budget 24k --plan
 mode       tokens  score  path / why
-skeleton    1,765  0.667  source/core/Ky.ts  - mentions retry, after, header; imports/imported by source/core/const...
-skeleton      396  0.647  test/retry.ts  - mentions retry, respect, after, header
-full        2,304  0.604  source/core/constants.ts  - mentions retry, respect, after, header
-full        5,750  0.603  source/types/options.ts  - mentions retry, after, header; imports/imported by source/core...
-full        1,250  0.574  source/types/retry.ts  - mentions retry, respect, after, header
-skeleton      606  0.543  readme.md  - mentions retry, respect, after, header
-full        1,727  0.508  source/types/ky.ts  - mentions retry, respect, after, header
+skeleton    1,765  0.653  source/core/Ky.ts  - mentions retry, after, header; imports/imported by source/core/const...
+skeleton      396  0.601  test/retry.ts  - mentions retry, respect, after, header
+full        5,750  0.573  source/types/options.ts  - mentions retry, after, header; imports/imported by source/core...
+full        2,304  0.546  source/core/constants.ts  - mentions retry, respect, after, header
+full        1,250  0.527  source/types/retry.ts  - mentions retry, respect, after, header
+skeleton      606  0.479  readme.md  - mentions retry, respect, after, header
+full        1,727  0.446  source/types/ky.ts  - mentions retry, respect, after, header
 ...
-~23,995 / 24,000 tokens
+~23,994 / 24,000 tokens
 ```
 
 That's from inside [ky](https://github.com/sindresorhus/ky). Remove `--plan` to get the packed context itself.
