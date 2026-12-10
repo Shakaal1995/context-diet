@@ -85,7 +85,7 @@ combined.
 
 | signal | weight | what it is |
 |---|---|---|
-| text | 0.45 | BM25 of the task words against the file's content and path (a word in the file name counts 8x, in a directory name 3x). Identifiers are split on camelCase and snake_case and lightly stemmed, so `RetryAfterHeader` matches "retry after header" |
+| text | 0.45 | BM25 of the task words against the file's content and path (a word in the file name counts 8x, in a directory name 3x), plus a bonus for the share of task words that appear in the file name. Identifiers are split on camelCase and snake_case and lightly stemmed, so `RetryAfterHeader` matches "retry after header" |
 | graph | 0.20 | personalised PageRank on the import graph, seeded from the best text matches and any `--focus` files. Edges go both ways: a file's callers matter as much as what it calls |
 | git | 0.30 | how recently the file changed, and how often it changed in the same commit as the seed files |
 | prior | 0.05 | small nudges: README and entry points up; tests, fixtures, generated code and changelogs down (tests go back up when the task mentions tests) |
@@ -122,19 +122,19 @@ The last 40 qualifying commits of each repo, December 2026:
 
 | repo (size) | method | in top 10 | in full | full or outline |
 |---|---|---:|---:|---:|
-| click (~284k tokens) | context-diet | **68%** | **31%** | **74%** |
+| click (~284k tokens) | context-diet | **68%** | **31%** | **70%** |
 | | text only | 53% | 29% | 66% |
 | | path order | - | 0% | 0% |
-| httpx (~215k) | context-diet | **59%** | 37% | **86%** |
+| httpx (~215k) | context-diet | **63%** | 38% | **85%** |
 | | text only | 53% | **40%** | 82% |
 | | path order | - | 0% | 0% |
-| ky (~325k) | context-diet | **61%** | **48%** | 94% |
+| ky (~325k) | context-diet | **64%** | **49%** | 94% |
 | | text only | 50% | 36% | **98%** |
 | | path order | - | 0% | 0% |
-| typer (~348k)\* | context-diet | **50%** | **45%** | **83%** |
+| typer (~348k)\* | context-diet | **52%** | **45%** | **83%** |
 | | text only | 45% | 36% | 76% |
 | | path order | - | 0% | 0% |
-| execa (~505k)\* | context-diet | **38%** | **41%** | **85%** |
+| execa (~505k)\* | context-diet | **38%** | **41%** | **86%** |
 | | text only | 33% | 38% | 81% |
 | | path order | - | 0% | 0% |
 

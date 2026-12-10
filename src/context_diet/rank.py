@@ -1,11 +1,12 @@
 """Scoring files for a task.
 
-score = 0.55 * text relevance   (BM25 of task words against path + content,
-                                 identifiers split on camelCase/snake_case)
-      + 0.30 * graph proximity  (personalised PageRank on the import graph,
+score = 0.45 * text relevance   (BM25 of task words against path + content,
+                                 identifiers split on camelCase/snake_case,
+                                 plus a file-name match bonus)
+      + 0.20 * graph proximity  (personalised PageRank on the import graph,
                                  seeded from the most relevant files and any
                                  --focus files, edges in both directions)
-      + 0.10 * git signal       (recently changed, and changed together with
+      + 0.30 * git signal       (recently changed, and changed together with
                                  the seed files)
       + 0.05 * role prior       (README / entry points / config up, tests and
                                  fixtures down unless the task is about tests)
@@ -93,6 +94,15 @@ def text_scores(files: dict[str, SourceFile], task: str) -> tuple[dict[str, floa
     return out, hits
 
 
+def name_match(path: str, q: set[str]) -> float:
+    """Share of the task's words that appear in the file name. BM25 saturates,
+    so a file literally named after the thing you asked about needs this on top."""
+    if not q:
+        return 0.0
+    name = {stem(w) for w in words(path.rsplit("/", 1)[-1].rsplit(".", 1)[0])}
+    return len(q & name) / len(q)
+
+
 def pagerank(files: dict[str, SourceFile], seeds: dict[str, float], damping: float = 0.75, iters: int = 30) -> dict[str, float]:
     if not seeds:
         return {p: 0.0 for p in files}
@@ -175,7 +185,9 @@ def prior(path: str, task: str) -> float:
 def rank(root: Path, files: dict[str, SourceFile], task: str, focus: list[str] | None = None, use_git: bool = True) -> list[Scored]:
     focus = [f for f in (focus or []) if f in files]
     raw_text, hits = text_scores(files, task)
-    text = _norm(raw_text)
+    bm25 = _norm(raw_text)
+    q = {t for t in (stem(w) for w in words(task) if w not in _STOP) if t not in _STOP}
+    text = {p: 0.8 * bm25.get(p, 0.0) + 0.2 * name_match(p, q) for p in files}
     top = sorted(text.items(), key=lambda kv: -kv[1])[:8]
     seeds = {p: s for p, s in top if s > 0.15}
     for f in focus:
