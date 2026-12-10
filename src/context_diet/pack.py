@@ -73,6 +73,17 @@ def build(ranked: list[Scored], budget: int, task: str = "", min_score: float = 
             left -= cost
             continue
         listed.append(s)
+    # Spend what's left: upgrade the best outlines to whole files, in rank order.
+    if not skeleton_only:
+        texts = {s.file.path: s.file for s in ranked}
+        for e in entries:
+            if e.mode != "skeleton":
+                continue
+            f = texts[e.path]
+            extra = f.tokens + OVERHEAD - e.tokens
+            if extra <= left:
+                e.mode, e.body, e.tokens = "full", f.text, f.tokens + OVERHEAD
+                left -= extra
     for s in listed[:max_listed]:
         cost = estimate_tokens(s.file.path) + 2
         if cost > left:

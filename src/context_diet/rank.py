@@ -62,14 +62,16 @@ def _norm(d: dict[str, float]) -> dict[str, float]:
 
 
 def text_scores(files: dict[str, SourceFile], task: str) -> tuple[dict[str, float], dict[str, list[str]]]:
-    q = [stem(w) for w in words(task) if w not in _STOP]
+    q = [t for t in (stem(w) for w in words(task) if w not in _STOP) if t not in _STOP]
     if not q:
         return {p: 0.0 for p in files}, {}
     docs = {}
     for p, f in files.items():
-        path_terms = [stem(w) for w in words(p)]
+        name_terms = {stem(w) for w in words(p.rsplit("/", 1)[-1].rsplit(".", 1)[0])}
+        dir_terms = {stem(w) for w in words(p.rsplit("/", 1)[0])} if "/" in p else set()
         body = [stem(w) for w in words(f.text[:60_000])]
-        docs[p] = Counter(body) + Counter({t: 3 for t in path_terms})  # path words count extra
+        # a query word in the file name is strong evidence, in a directory name a bit less
+        docs[p] = Counter(body) + Counter({t: 3 for t in dir_terms}) + Counter({t: 8 for t in name_terms})
     n = len(docs)
     avg = sum(sum(c.values()) for c in docs.values()) / n
     df = Counter(t for c in docs.values() for t in c)
@@ -105,6 +107,7 @@ def pagerank(files: dict[str, SourceFile], seeds: dict[str, float], damping: flo
     r = dict(pers)
     for _ in range(iters):
         nxt = {p: (1 - damping) * pers[p] for p in files}
+        dangling = 0.0
         for p, v in r.items():
             out = nbrs.get(p)
             if out:
@@ -112,7 +115,10 @@ def pagerank(files: dict[str, SourceFile], seeds: dict[str, float], damping: flo
                 for q in out:
                     nxt[q] += share
             else:
-                nxt[p] += damping * v
+                dangling += v  # no links: hand the mass back to the seeds
+        if dangling:
+            for p in files:
+                nxt[p] += damping * dangling * pers[p]
         r = nxt
     return r
 

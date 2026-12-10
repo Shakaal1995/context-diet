@@ -330,3 +330,11 @@ def test_class_members_kept_and_braces_in_strings_ignored():
 def test_go_struct_fields_kept():
     sk = skeleton("type Config struct {\n\tName string\n}\n\nfunc (c *Config) Load() error {\n\treturn nil\n}\n", "go")
     assert "\tName string" in sk and "func (c *Config) Load() error { ... }" in sk and "return nil" not in sk
+
+
+def test_leftover_budget_upgrades_outlines(repo):
+    ranked = rank(repo, files_of(repo), "invoice tax", use_git=False)
+    total = sum(s.file.tokens + 12 for s in ranked)
+    p = build(ranked, total + 50, min_score=0, full_share=0.1)
+    assert not p.by_mode("skeleton")  # everything fits, so the share cap shouldn't leave outlines behind
+    assert p.used <= total + 50

@@ -11,14 +11,15 @@ Gemini, ChatGPT or Cursor, or pipe into an agent.
 ```console
 $ context-diet "retry doesn't respect the Retry-After header" --budget 24k --plan
 mode       tokens  score  path / why
-skeleton      606  0.681  readme.md  - mentions retry, respect, after, header
-skeleton    1,765  0.655  source/core/Ky.ts  - mentions retry, after, header; imports/imported by source/core/const...
-skeleton      396  0.629  test/retry.ts  - mentions retry, respect, after, header
-full        5,750  0.580  source/types/options.ts  - mentions retry, after, header; imports/imported by source/core...
-full        2,304  0.580  source/core/constants.ts  - mentions retry, respect, after, header
-full        1,250  0.558  source/types/retry.ts  - mentions retry, respect, after, header
+skeleton    1,765  0.667  source/core/Ky.ts  - mentions retry, after, header; imports/imported by source/core/const...
+skeleton      396  0.647  test/retry.ts  - mentions retry, respect, after, header
+full        2,304  0.604  source/core/constants.ts  - mentions retry, respect, after, header
+full        5,750  0.603  source/types/options.ts  - mentions retry, after, header; imports/imported by source/core...
+full        1,250  0.574  source/types/retry.ts  - mentions retry, respect, after, header
+skeleton      606  0.543  readme.md  - mentions retry, respect, after, header
+full        1,727  0.508  source/types/ky.ts  - mentions retry, respect, after, header
 ...
-~20,173 / 24,000 tokens
+~23,995 / 24,000 tokens
 ```
 
 That's from inside [ky](https://github.com/sindresorhus/ky). Remove `--plan` to get the packed context itself.
@@ -84,7 +85,7 @@ combined.
 
 | signal | weight | what it is |
 |---|---|---|
-| text | 0.45 | BM25 of the task words against the file's content and path (path words count 3x). Identifiers are split on camelCase and snake_case and lightly stemmed, so `RetryAfterHeader` matches "retry after header" |
+| text | 0.45 | BM25 of the task words against the file's content and path (a word in the file name counts 8x, in a directory name 3x). Identifiers are split on camelCase and snake_case and lightly stemmed, so `RetryAfterHeader` matches "retry after header" |
 | graph | 0.20 | personalised PageRank on the import graph, seeded from the best text matches and any `--focus` files. Edges go both ways: a file's callers matter as much as what it calls |
 | git | 0.30 | how recently the file changed, and how often it changed in the same commit as the seed files |
 | prior | 0.05 | small nudges: README and entry points up; tests, fixtures, generated code and changelogs down (tests go back up when the task mentions tests) |
@@ -96,7 +97,8 @@ Other languages still get the text, git and prior signals.
 
 Packing is greedy in score order. Whole files may use up to 40% of the
 budget, so one huge relevant file can't push out the outlines of the next
-twenty. After that, outlines are added. Python outlines are built from the
+twenty. After that, outlines are added. Whatever budget is left at the end
+turns the best outlines back into whole files. Python outlines are built from the
 AST. Other languages use a brace-aware line filter that keeps declarations,
 class and struct members, and doc comments. Anything still left over is listed
 by name, so the model knows the file exists.
@@ -120,20 +122,20 @@ The last 40 qualifying commits of each repo, December 2026:
 
 | repo (size) | method | in top 10 | in full | full or outline |
 |---|---|---:|---:|---:|
-| click (~284k tokens) | context-diet | **64%** | 25% | **68%** |
-| | text only | 51% | **29%** | 66% |
+| click (~284k tokens) | context-diet | **68%** | **31%** | **74%** |
+| | text only | 53% | 29% | 66% |
 | | path order | - | 0% | 0% |
-| httpx (~215k) | context-diet | 55% | 35% | **85%** |
-| | text only | 55% | **42%** | 82% |
+| httpx (~215k) | context-diet | **59%** | 37% | **86%** |
+| | text only | 53% | **40%** | 82% |
 | | path order | - | 0% | 0% |
-| ky (~325k) | context-diet | **62%** | **32%** | 94% |
-| | text only | 49% | 22% | **98%** |
+| ky (~325k) | context-diet | **61%** | **48%** | 94% |
+| | text only | 50% | 36% | **98%** |
 | | path order | - | 0% | 0% |
-| typer (~348k)\* | context-diet | **48%** | **36%** | **83%** |
-| | text only | 45% | 33% | 79% |
+| typer (~348k)\* | context-diet | **50%** | **45%** | **83%** |
+| | text only | 45% | 36% | 76% |
 | | path order | - | 0% | 0% |
-| execa (~505k)\* | context-diet | **38%** | **42%** | **85%** |
-| | text only | 34% | 39% | 81% |
+| execa (~505k)\* | context-diet | **38%** | **41%** | **85%** |
+| | text only | 33% | 38% | 81% |
 | | path order | - | 0% | 0% |
 
 \* The weights were tuned on click, httpx and ky. typer and execa were held
@@ -141,12 +143,12 @@ out and only run once, after tuning.
 
 What the numbers say:
 
-- The ranking is better than BM25 alone on every repo, or tied with it. Most
-  of the gain comes from git co-change. The import graph helps less than you
-  might expect.
+- The ranking beats BM25 alone on every repo, including the two held out.
+  Most of the gain comes from git co-change and from matching file names. The
+  import graph helps less than you might expect.
 - Whether a file gets in as full text depends mostly on budget arithmetic. A
-  10k-token file needs a third of a 32k budget. On httpx and ky, plain BM25
-  happens to pick files that fit together better.
+  10k-token file needs a third of a 32k budget. On httpx, plain BM25 happens
+  to pick files that fit together better.
 - Outlines are cheap, so most of the files a change touches are at least
   outlined. A dump cut off at 32k never reaches the source directory in any of
   these repos: `.github/`, `docs/` and friends come first alphabetically.
